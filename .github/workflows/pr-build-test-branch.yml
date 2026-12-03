@@ -43,10 +43,10 @@ jobs:
       - name: Checkout sources
         uses: actions/checkout@v7
 
-      - name: Get Node.js
-        uses: actions/setup-node@v5
+      - name: Get Node.js in the version Opencast uses
+        uses: ./.github/actions/setup-node-from-opencast
         with:
-          node-version: 20
+          branch: ${{ github.base_ref }}
 
       - name: Run npm ci
         run: npm ci
