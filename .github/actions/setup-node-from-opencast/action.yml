@@ -1,0 +1,32 @@
+name: Set up Node.js like Opencast
+description: Install the Node.js version declared as <node.version> in the pom.xml of the matching Opencast branch
+
+inputs:
+  branch:
+    description: Branch of this repository. The Node.js version of the Opencast branch with the same name is used, or the one of develop if there is no such branch.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: determine node.js version
+      id: opencast
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        set -eu
+        # Only develop and the release branches exist in Opencast
+        case "${BRANCH}" in
+          develop|r/*) ;;
+          *) BRANCH=develop ;;
+        esac
+        curl -fsS "https://raw.githubusercontent.com/opencast/opencast/refs/heads/${BRANCH}/pom.xml" -o "${RUNNER_TEMP}/opencast-pom.xml"
+        version="$(sed -n 's/.*<node\.version>v\{0,1\}\([^<]*\)<.*/\1/p' "${RUNNER_TEMP}/opencast-pom.xml" | head -n1)"
+        test -n "${version}"
+        echo "Using Node.js ${version} from the pom.xml of Opencast ${BRANCH}"
+        echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ steps.opencast.outputs.version }}

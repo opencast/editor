@@ -9,9 +9,6 @@ on:
       - develop
       - r/*
 
-env:
-  NODE_VERSION: 24
-
 jobs:
   test:
 
@@ -21,27 +18,10 @@ jobs:
     - name: Check out source code
       uses: actions/checkout@v7
 
-    - name: Install Node Dependency
-      uses: actions/setup-node@v6
+    - name: Get Node.js in the version Opencast uses
+      uses: ./.github/actions/setup-node-from-opencast
       with:
-          node-version: ${{ env.NODE_VERSION }}
-
-    - name: Ensure our node version matches the main repo's version for pull requests
-      if: github.event_name == 'pull_request'
-      run: |
-        curl -s https://raw.githubusercontent.com/opencast/opencast/refs/heads/${{ github.base_ref }}/pom.xml -o pom.xml
-        export FOUND_VERSION="$(grep node.version pom.xml | grep -Eo 'v[0-9.]+' | cut -f 1 -d '.' | cut -c 2-)"
-        [[ "$FOUND_VERSION" == "$NODE_VERSION" ]] \
-        && exit 0 \
-        || (echo "Node version does not match.  Expected $NODE_VERSION, found $FOUND_VERSION"; exit 1)
-    - name: Ensure our node version matches the main repo's version for push events
-      if: github.event_name == 'push' && (startsWith('r/', github.ref_name) || 'develop' == github.ref_name)
-      run: |
-        curl -s https://raw.githubusercontent.com/opencast/opencast/refs/heads/${{ github.ref_name }}/pom.xml -o pom.xml
-        export FOUND_VERSION="$(grep node.version pom.xml | grep -Eo 'v[0-9.]+' | cut -f 1 -d '.' | cut -c 2-)"
-        [[ "$FOUND_VERSION" == "$NODE_VERSION" ]] \
-        && exit 0 \
-        || (echo "Node version does not match.  Expected $NODE_VERSION, found $FOUND_VERSION"; exit 1)
+        branch: ${{ github.base_ref || github.ref_name }}
 
     - name: Install dependencies
       run: npm ci

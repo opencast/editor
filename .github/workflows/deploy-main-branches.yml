@@ -11,9 +11,6 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: 24
-
 jobs:
   detect-repo-owner:
     name: Detect branch and appropriate server
@@ -47,20 +44,10 @@ jobs:
       - name: Checkout sources
         uses: actions/checkout@v7
 
-      - name: Get Node.js
-        uses: actions/setup-node@v6
+      - name: Get Node.js in the version Opencast uses
+        uses: ./.github/actions/setup-node-from-opencast
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Ensure our node version matches the main repo's version for push events
-        if: github.event_name == 'push' && (startsWith(github.ref_name, 'r/') || github.ref_name == 'develop')
-        run: |
-          curl -s https://raw.githubusercontent.com/opencast/opencast/refs/heads/${{ github.ref_name }}/pom.xml -o opencast-pom.xml
-          export FOUND_VERSION="$(grep node.version opencast-pom.xml | grep -Eo 'v[0-9.]+' | cut -f 1 -d '.' | cut -c 2-)"
-          rm -f opencast-pom.xml
-          [[ "$FOUND_VERSION" == "$NODE_VERSION" ]] \
-          && exit 0 \
-          || (echo "Node version does not match.  Expected $NODE_VERSION, found $FOUND_VERSION"; exit 1)
+          branch: ${{ github.ref_name }}
 
       - name: Run npm ci
         run: npm ci
